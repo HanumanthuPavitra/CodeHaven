@@ -1,0 +1,130 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * CODECOMPANION SECURITY RULES
+     * 
+     * CORE PHILOSOPHY:
+     * This ruleset implements a strict user-ownership model combined with a public-read 
+     * educational content model. Private data (profiles, solutions) is strictly locked 
+     * to the authenticated owner, while educational content (courses, theory, problems) 
+     * is available for all authenticated users to consume.
+     * 
+     * DATA STRUCTURE:
+     * - /users/{userId}: Primary user profile and progress metrics.
+     * - /users/{userId}/practiceSolutions/{solutionId}: Private user attempts at problems.
+     * - /courses/{languageId}: Top-level educational categories.
+     * - /courses/{languageId}/theoryTopics/{topicId}: Hierarchical educational content.
+     * - /practiceProblems/{practiceProblemId}: Global repository of coding challenges.
+     * 
+     * KEY SECURITY DECISIONS:
+     * 1. Path-Based Authorization: All user-specific data is nested under `/users/{userId}`, 
+     *    allowing for high-performance ownership checks without additional document lookups.
+     * 2. Authentication Requirement: All data access (even "public" content) requires 
+     *    a valid Firebase Authentication token to protect against scraping.
+     * 3. Prototyping Flexibility: Rules enforce WHO can write but not the exact SHAPE 
+     *    of the data (except for identity-linking fields).
+     * 4. Relational Integrity: On user-owned documents, we ensure that internal ID 
+     *    fields match the document path to maintain database consistency.
+     */
+
+    // --- Global Helper Functions ---
+
+    /**
+     * @description Basic check to see if the user is logged in.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the logged-in user's UID matches the provided userId.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Checks if the user is the owner and ensures the document exists 
+     * for state-changing operations like update or delete.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- Collection Rules ---
+
+    /**
+     * @description Rules for UserProfile documents. Users can only see and manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) if auth.uid matches userId.
+     * @deny (list) if requesting users other than self.
+     * @principle Restricts access to a user's own data tree and validates identity consistency.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      
+      allow create: if isOwner(userId) 
+                    && request.resource.data.id == userId;
+                    
+      allow update: if isExistingOwner(userId)
+                    && request.resource.data.id == resource.data.id;
+                    
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for PracticeSolutions subcollection. Solutions are strictly private to the owner.
+       * @path /users/{userId}/practiceSolutions/{solutionId}
+       * @allow (get) for the owner of the solution.
+       * @deny (update) for any user other than the owner.
+       * @principle User-scoped subcollection ownership.
+       */
+      match /practiceSolutions/{solutionId} {
+        allow get, list: if isOwner(userId);
+        
+        allow create: if isOwner(userId);
+        
+        allow update: if isExistingOwner(userId);
+        
+        allow delete: if isExistingOwner(userId);
+      }
+    }
+
+    /**
+     * @description Rules for Courses. These are public educational resources.
+     * @path /courses/{languageId}
+     * @allow (get, list) for any authenticated user.
+     * @deny (create, update, delete) for all users (Admin/System Managed).
+     * @principle Public read-only access for authenticated users with restricted writes.
+     */
+    match /courses/{languageId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+
+      /**
+       * @description Detailed theory content within a course.
+       * @path /courses/{languageId}/theoryTopics/{topicId}
+       * @allow (list) for authenticated users to browse topics.
+       * @deny (create) for standard users.
+       * @principle Hierarchical content inheritance of the parent collection's security posture.
+       */
+      match /theoryTopics/{topicId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if false;
+      }
+    }
+
+    /**
+     * @description Centralized collection for practice problems.
+     * @path /practiceProblems/{practiceProblemId}
+     * @allow (get, list) for authenticated users to fetch problems.
+     * @deny (delete) for all users.
+     * @principle Structural segregation of shared content from user-specific solutions.
+     */
+    match /practiceProblems/{practiceProblemId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+  }
+}

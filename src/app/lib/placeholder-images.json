@@ -1,0 +1,29 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-bg",
+      "description": "Modern code editor interface with colorful syntax highlighting",
+      "imageUrl": "https://picsum.photos/seed/codecompanion-editor/1200/600",
+      "imageHint": "code editor"
+    },
+    {
+      "id": "python-logo",
+      "description": "3D Python programming language logo",
+      "imageUrl": "https://picsum.photos/seed/python-logo-3d/400/400",
+      "imageHint": "python logo"
+    },
+    {
+      "id": "c-logo",
+      "description": "C programming language symbol with binary background",
+      "imageUrl": "https://picsum.photos/seed/c-lang-binary/400/400",
+      "imageHint": "c programming"
+    },
+    {
+      "id": "java-logo",
+      "description": "Java coffee cup logo with programming elements",
+      "imageUrl": "https://picsum.photos/seed/java-coffee-code/400/400",
+      "imageHint": "java logo"
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile within the application, storing personal details, progress metrics, and a link to an external authentication system. This entity does not store sensitive authentication credentials like passwords.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "externalAuthId": {
+          "type": "string",
+          "description": "A unique identifier from the external authentication system."
+        },
+        "username": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address.",
+          "format": "email"
+        },
+        "confidenceMeterScore": {
+          "type": "number",
+          "description": "Calculated as (Solved / Total Attempts) * 100."
+        },
+        "improvementMeterScore": {
+          "type": "number",
+          "description": "Represents accuracy trend: recent performance vs past performance."
+        },
+        "currentStreak": {
+          "type": "number",
+          "description": "Number of consecutive days with at least one solved problem."
+        },
+        "longestStreak": {
+          "type": "number",
+          "description": "The maximum streak ever achieved by the user."
+        },
+        "lastSolvedDate": {
+          "type": "string",
+          "description": "ISO string of the last date a problem was solved.",
+          "format": "date"
+        },
+        "totalAttempts": {
+          "type": "number",
+          "description": "Count of all practice submissions."
+        },
+        "totalSolved": {
+          "type": "number",
+          "description": "Count of unique problems correctly solved."
+        },
+        "dateJoined": {
+          "type": "string",
+          "description": "Timestamp when user registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "externalAuthId",
+        "username",
+        "email",
+        "dateJoined"
+      ]
+    },
+    "PracticeSolution": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PracticeSolution",
+      "type": "object",
+      "description": "A record of a user's attempt at a practice problem.",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "practiceProblemId": { "type": "string" },
+        "languageId": { "type": "string" },
+        "status": { "type": "string", "enum": ["completed", "attempted"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "correct": { "type": "boolean" }
+      },
+      "required": ["userId", "practiceProblemId", "languageId", "status", "timestamp"]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores the user's profile and aggregated analytics."
+        }
+      },
+      {
+        "path": "/users/{userId}/practiceSolutions/{solutionId}",
+        "definition": {
+          "entityName": "PracticeSolution",
+          "schema": {
+            "$ref": "#/backend/entities/PracticeSolution"
+          },
+          "description": "Individual attempt history used to calculate dynamic metrics."
+        }
+      }
+    ]
+  }
+}
